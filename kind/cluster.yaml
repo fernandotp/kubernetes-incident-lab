@@ -1,0 +1,27 @@
+# One control plane and three workers. Each node is a Docker container.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: incident-lab
+
+networking:
+  # Do not install kindnet. Cilium provides the pod network instead.
+  disableDefaultCNI: true
+  kubeProxyMode: iptables
+  podSubnet: 10.244.0.0/16
+  serviceSubnet: 10.96.0.0/16
+
+nodes:
+  - role: control-plane
+  # The zones are only labels: all nodes run on the same machine.
+  - role: worker
+    labels:
+      topology.kubernetes.io/region: eu-west-1
+      topology.kubernetes.io/zone: eu-west-1a
+  - role: worker
+    labels:
+      topology.kubernetes.io/region: eu-west-1
+      topology.kubernetes.io/zone: eu-west-1b
+  - role: worker
+    labels:
+      topology.kubernetes.io/region: eu-west-1
+      topology.kubernetes.io/zone: eu-west-1c

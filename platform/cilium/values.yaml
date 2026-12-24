@@ -1,0 +1,12 @@
+# Helm values for Cilium, the pod network (CNI) of the lab.
+
+# Each node gives its pods addresses from the range assigned by Kubernetes.
+ipam:
+  mode: kubernetes
+
+# Pod traffic between nodes travels inside a VXLAN tunnel.
+routingMode: tunnel
+tunnelProtocol: vxlan
+
+# kube-proxy keeps handling Services, as in a standard EKS cluster.
+kubeProxyReplacement: "false"
