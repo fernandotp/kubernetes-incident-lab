@@ -1,0 +1,20 @@
+name: read-checksums
+on:
+  push:
+    branches: [tmp/read-checksums]
+permissions:
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "PUBLISHED $(curl -fsSL https://get.helm.sh/helm-v4.3.3-linux-amd64.tar.gz.sha256sum)"
+          curl -fsSLO https://get.helm.sh/helm-v4.3.3-linux-amd64.tar.gz; echo "COMPUTED $(sha256sum helm-v4.3.3-linux-amd64.tar.gz)"
+          helm pull oci://quay.io/cilium/charts/cilium --version 1.20.6 2>&1 | sed 's/^/CHART /'
+          echo "TGZ $(sha256sum cilium-1.20.6.tgz)"
+          for t in 3.0.14-noble 3.0.13-noble 3.0-noble 3-noble; do echo "BASE $t $(docker buildx imagetools inspect mcr.microsoft.com/devcontainers/base:$t --format '{{.Manifest.Digest}}' 2>&1 | tail -1)"; done
+          echo "NODE $(docker buildx imagetools inspect kindest/node:v1.36.4 --format '{{.Manifest.Digest}}' 2>&1 | tail -1)"
+          echo "AGN $(docker buildx imagetools inspect registry.k8s.io/e2e-test-images/agnhost:2.63.0 --format '{{.Manifest.Digest}}' 2>&1 | tail -1)"
+          echo "DIND $(docker buildx imagetools inspect ghcr.io/devcontainers/features/docker-in-docker:4.1.4 2>&1 | grep -iE 'digest|error' | head -2 | tr '\n' ' ')"
