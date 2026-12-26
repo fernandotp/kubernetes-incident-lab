@@ -1,0 +1,72 @@
+name: cluster
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push cancels the previous run of the same branch.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cluster:
+    name: cluster
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Lint the scripts
+        run: shellcheck --external-sources scripts/*.sh
+
+      - name: Install the tools
+        run: ./scripts/install-tools.sh
+
+      - name: Create the cluster
+        run: ./scripts/cluster-up.sh
+
+      - name: Check the cluster
+        run: ./scripts/cluster-check.sh
+
+      - name: Measure the machine
+        if: always()
+        run: |
+          uname -r
+          free -h
+          df -h /
+          docker stats --no-stream
+
+      - name: Show diagnostics
+        if: failure()
+        run: |
+          kubectl --context kind-incident-lab get nodes,pods -A -o wide || true
+          kubectl --context kind-incident-lab get events -A --sort-by=.lastTimestamp | tail -50 || true
+
+      - name: Delete the cluster
+        if: always()
+        run: ./scripts/cluster-down.sh
+
+  devcontainer:
+    name: devcontainer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Start the Codespaces environment
+        run: npx --yes @devcontainers/cli@0.93.0 up --workspace-folder .
+
+      - name: Check the tools inside it
+        run: npx --yes @devcontainers/cli@0.93.0 exec --workspace-folder . bash -c 'docker version && kind version && kubectl version --client && helm version'
